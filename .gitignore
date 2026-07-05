@@ -1,0 +1,24 @@
+.env
+.env.*
+!.env.example
+
+.venv/
+venv/
+
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+*.log
+
+.pytest_cache/
+.mypy_cache/
+
+.vscode/
+.idea/
+
+.DS_Store
+
+# Local database files
+*.sqlite3

@@ -1,0 +1,2973 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GameDuel Arena — Rock · Paper · Scissors Showdown</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-ink': '#1a1a2e',
+                        'brand-ink-soft': '#4a4a6a',
+                        'brand-ink-faint': '#8a8aaa',
+                        'brand-accent': '#e63946',
+                        'brand-accent-hover': '#c62836',
+                        'brand-accent-tint': '#fde8ea',
+                        'brand-success': '#2ecc71',
+                        'brand-success-tint': '#e8f8f0',
+                        'brand-surface': '#f8f9fa',
+                        'brand-surface-2': '#eef0f2',
+                        'brand-line': '#e2e8f0',
+                        'brand-line-strong': '#cbd5e1',
+                        'brand-gold': '#f39c12',
+                        'brand-gold-tint': '#fef5e7',
+                    },
+                    fontFamily: {
+                        'display': ['system-ui', '-apple-system', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Additional custom styles */
+        @keyframes drift {
+            0% {
+                transform: translateY(0);
+            }
+
+            100% {
+                transform: translateY(100vh);
+            }
+        }
+
+        .animate-drift-24 {
+            animation: drift 24s linear infinite;
+        }
+
+        .animate-drift-30 {
+            animation: drift 30s linear infinite 2s;
+        }
+
+        .animate-drift-20 {
+            animation: drift 20s linear infinite 4s;
+        }
+
+        .animate-drift-28 {
+            animation: drift 28s linear infinite 1s;
+        }
+
+        .animate-spin-slow {
+            animation: spin 3s linear infinite;
+        }
+
+        @keyframes spin {
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .active\:scale-98:active {
+            transform: scale(0.98);
+        }
+
+        .hover\:-translate-y-1:hover {
+            transform: translateY(-0.25rem);
+        }
+
+        .clip-stub {
+            clip-path: polygon(0% 0%, 95% 0%, 100% 50%, 95% 100%, 0% 100%, 5% 50%);
+        }
+
+        .bg-radial-gradient {
+            background: radial-gradient(circle at center, #f8f9fa 0%, #ffffff 100%);
+        }
+
+        .space-y-4\.5>*+* {
+            margin-top: 1.125rem;
+        }
+
+        /* Loading Screen Styles */
+        #loadingScreen {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: #1a1a2e;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.8s ease-out, visibility 0.8s ease-out;
+        }
+
+        #loadingScreen.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .loader-ring {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top-color: #e63946;
+            animation: spin 1s cubic-bezier(0.68, -0.55, 0.265, 1.55) infinite;
+            position: relative;
+        }
+
+        .loader-ring::before {
+            content: '';
+            position: absolute;
+            inset: 8px;
+            border-radius: 50%;
+            border: 4px solid rgba(255, 255, 255, 0.05);
+            border-bottom-color: #f39c12;
+            animation: spin 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55) infinite reverse;
+        }
+
+        .loader-ring::after {
+            content: '';
+            position: absolute;
+            inset: 16px;
+            border-radius: 50%;
+            border: 4px solid rgba(255, 255, 255, 0.05);
+            border-left-color: #2ecc71;
+            animation: spin 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55) infinite;
+        }
+
+        .loader-text {
+            margin-top: 2rem;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.875rem;
+            font-weight: 600;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            animation: pulse-text 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse-text {
+
+            0%,
+            100% {
+                opacity: 0.6;
+            }
+
+            50% {
+                opacity: 1;
+            }
+        }
+
+        .loader-progress {
+            margin-top: 1.5rem;
+            width: 200px;
+            height: 3px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .loader-progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #e63946, #f39c12, #2ecc71);
+            border-radius: 2px;
+            transition: width 0.3s ease;
+            position: relative;
+        }
+
+        .loader-progress-bar::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 0;
+            height: 100%;
+            width: 20px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4));
+            filter: blur(4px);
+        }
+
+        .loader-icons {
+            display: flex;
+            gap: 2rem;
+            margin-top: 2rem;
+            opacity: 0.3;
+        }
+
+        .loader-icons svg {
+            width: 32px;
+            height: 32px;
+            color: rgba(255, 255, 255, 0.5);
+            animation: float 2s ease-in-out infinite;
+        }
+
+        .loader-icons svg:nth-child(2) {
+            animation-delay: 0.3s;
+        }
+
+        .loader-icons svg:nth-child(3) {
+            animation-delay: 0.6s;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-8px);
+            }
+        }
+
+        .loading-brand {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: white;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #ffffff 0%, #e63946 50%, #f39c12 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .loading-subtitle {
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 0.75rem;
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(50px) translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0) translateY(0);
+            }
+        }
+
+        @keyframes slideOut {
+            from {
+                opacity: 1;
+                transform: translateX(0) translateY(0);
+            }
+
+            to {
+                opacity: 0;
+                transform: translateX(50px) translateY(10px);
+            }
+        }
+
+        @keyframes winPulse {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.05);
+                box-shadow: 0 0 40px rgba(46, 204, 113, 0.5);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        @keyframes losePulse {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(0.95);
+                box-shadow: 0 0 40px rgba(230, 57, 70, 0.5);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        @keyframes confettiDrop {
+            0% {
+                transform: translateY(-100px) rotate(0deg);
+                opacity: 1;
+            }
+
+            100% {
+                transform: translateY(100vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        @keyframes trophyBounce {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-20px);
+            }
+        }
+
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            z-index: 999;
+            animation: confettiDrop linear forwards;
+            pointer-events: none;
+        }
+
+        .win-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .win-overlay .trophy {
+            font-size: 80px;
+            animation: trophyBounce 1s ease-in-out infinite;
+        }
+
+        .win-overlay .title {
+            font-size: 48px;
+            font-weight: 800;
+            color: #f39c12;
+            margin-top: 20px;
+            text-shadow: 0 4px 20px rgba(243, 156, 18, 0.4);
+        }
+
+        .win-overlay .subtitle {
+            font-size: 20px;
+            color: white;
+            margin-top: 10px;
+            opacity: 0.8;
+        }
+
+        .win-overlay .score-display {
+            display: flex;
+            gap: 40px;
+            margin-top: 30px;
+            padding: 20px 40px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+        }
+
+        .win-overlay .score-display .player-score {
+            text-align: center;
+        }
+
+        .win-overlay .score-display .player-score .name {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .win-overlay .score-display .player-score .score {
+            font-size: 32px;
+            font-weight: 700;
+            color: white;
+        }
+
+        .win-overlay .score-display .player-score .score.winner {
+            color: #f39c12;
+        }
+
+        .win-overlay .btn-close-overlay {
+            margin-top: 30px;
+            padding: 12px 40px;
+            border-radius: 12px;
+            border: none;
+            background: #e63946;
+            color: white;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .win-overlay .btn-close-overlay:hover {
+            background: #c62836;
+            transform: scale(1.05);
+        }
+
+        /* Livescore */
+        .livescore {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            padding: 12px 20px;
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 12px;
+            margin: 10px 0;
+        }
+
+        .livescore .item {
+            text-align: center;
+        }
+
+        .livescore .item .label {
+            font-size: 10px;
+            text-transform: uppercase;
+            color: var(--brand-ink-faint);
+        }
+
+        .livescore .item .value {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .livescore .item .value.winner-score {
+            color: #2ecc71;
+        }
+
+        .livescore .item .value.loser-score {
+            color: #e63946;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        /* ============================================================
+           WEBCAM TRACKING STYLES - FIXED
+           ============================================================ */
+        #webcamModal {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: rgba(0, 0, 0, 0.85);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        #webcamModal:not(.hidden) {
+            display: flex !important;
+        }
+
+        #webcamModal .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 24px;
+            max-width: 650px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 25px 80px rgba(0, 0, 0, 0.6);
+            animation: modalIn 0.3s ease-out;
+        }
+
+        @keyframes modalIn {
+            from {
+                transform: scale(0.9) translateY(20px);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1) translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .video-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4/3;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .video-wrapper video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .video-wrapper canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .webcam-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        .webcam-status.active {
+            background: #e8f8f0;
+            color: #2ecc71;
+        }
+
+        .webcam-status.inactive {
+            background: #fde8ea;
+            color: #e63946;
+        }
+
+        .webcam-status .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        .webcam-status.active .dot {
+            background: #2ecc71;
+            animation: pulse-dot 1s infinite;
+        }
+
+        .webcam-status.inactive .dot {
+            background: #e63946;
+        }
+
+        @keyframes pulse-dot {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.4;
+                transform: scale(0.7);
+            }
+        }
+
+        .webcam-preview {
+            margin-top: 12px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid #e2e8f0;
+            display: none;
+        }
+
+        .webcam-preview.active {
+            display: block;
+        }
+
+        .webcam-preview img {
+            width: 100%;
+            display: block;
+        }
+
+        .webcam-gesture-result {
+            margin-top: 12px;
+            padding: 16px 20px;
+            border-radius: 12px;
+            background: #f8f9fa;
+            border: 2px solid #e2e8f0;
+            display: none;
+        }
+
+        .webcam-gesture-result.active {
+            display: block;
+        }
+
+        .webcam-gesture-result .gesture-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .webcam-gesture-result .gesture-emoji {
+            font-size: 48px;
+            line-height: 1;
+        }
+
+        .webcam-gesture-result .gesture-name {
+            font-weight: 800;
+            font-size: 18px;
+            color: #1a1a2e;
+        }
+
+        .webcam-gesture-result .gesture-confidence {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 4px;
+            flex-wrap: wrap;
+        }
+
+        .webcam-gesture-result .gesture-confidence .bar {
+            width: 120px;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .webcam-gesture-result .gesture-confidence .bar .fill {
+            height: 100%;
+            background: #2ecc71;
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        .webcam-gesture-result .btn-use-gesture {
+            padding: 8px 20px;
+            border-radius: 10px;
+            border: none;
+            background: #e63946;
+            color: white;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .webcam-gesture-result .btn-use-gesture:hover {
+            background: #c62836;
+            transform: scale(1.02);
+        }
+
+        .fps-counter-webcam {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: rgba(0, 0, 0, 0.75);
+            color: #2ecc71;
+            padding: 4px 14px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-family: monospace;
+            display: none;
+            z-index: 10;
+            border: 1px solid rgba(46, 204, 113, 0.3);
+            backdrop-filter: blur(4px);
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Loading Screen -->
+    <div id="loadingScreen">
+        <div class="loader-ring"></div>
+        <div class="loading-brand">GameDuel Arena</div>
+        <div class="loading-subtitle">Memuat Arena Pertarungan...</div>
+        <div class="loader-text" id="loadingStatus">Menghubungkan ke Server</div>
+        <div class="loader-progress">
+            <div class="loader-progress-bar" id="loadingProgress"></div>
+        </div>
+        <div class="loader-icons">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z" />
+            </svg>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="app" class="relative min-h-screen bg-white overflow-hidden text-brand-ink" style="display:none;">
+
+        <div id="gameOverlay" class="win-overlay" style="display:none;">
+            <div class="trophy" id="overlayIcon">🏆</div>
+            <div class="title" id="overlayTitle">YOU WIN!</div>
+            <div class="subtitle" id="overlaySubtitle">Congratulations! You are the champion!</div>
+            <div class="score-display">
+                <div class="player-score">
+                    <div class="name" id="overlayPlayer1Name">Player 1</div>
+                    <div class="score" id="overlayPlayer1Score">0</div>
+                </div>
+                <div class="player-score">
+                    <div class="name" id="overlayPlayer2Name">Player 2</div>
+                    <div class="score" id="overlayPlayer2Score">0</div>
+                </div>
+            </div>
+            <button class="btn-close-overlay" onclick="closeOverlay()">Kembali ke Lobby</button>
+        </div>
+
+        <!-- Decorative Watermark Drift Grid -->
+        <div class="absolute inset-0 pointer-events-none z-0 opacity-40">
+            <div
+                class="absolute top-0 left-[10%] w-[1px] h-full bg-gradient-to-b from-transparent via-[#e2e8f0] to-transparent animate-drift-24">
+            </div>
+            <div
+                class="absolute top-0 left-[40%] w-[1px] h-full bg-gradient-to-b from-transparent via-[#e2e8f0] to-transparent animate-drift-30">
+            </div>
+            <div
+                class="absolute top-0 left-[70%] w-[1px] h-full bg-gradient-to-b from-transparent via-[#e2e8f0] to-transparent animate-drift-20">
+            </div>
+            <div
+                class="absolute top-0 left-[90%] w-[1px] h-full bg-gradient-to-b from-transparent via-[#e2e8f0] to-transparent animate-drift-28">
+            </div>
+        </div>
+
+        <!-- Toast Notification Container -->
+        <div id="toastContainer" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 max-w-sm w-full"></div>
+
+        <div class="relative z-10 max-w-6xl mx-auto px-4 pt-6">
+
+            <!-- Top bar -->
+            <header
+                class="flex flex-wrap items-center justify-between gap-4 p-4 md:px-6 bg-brand-ink rounded-2xl shadow-xl mb-6 border border-brand-ink/20">
+                <div class="flex items-center gap-3">
+                    <div
+                        class="w-9 h-9 rounded-lg bg-brand-accent flex items-center justify-center text-white rotate-[-6deg] shadow-lg">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z" />
+                        </svg>
+                    </div>
+                    <span
+                        class="font-display font-extrabold text-xl md:text-2xl tracking-wider text-white uppercase">GameDuel
+                        Arena</span>
+                </div>
+
+                <div class="flex items-center gap-3 flex-wrap">
+                    <!-- Health status badge -->
+                    <div id="serverStatus"
+                        class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 text-white border border-white/15 text-xs font-bold uppercase tracking-wider">
+                        <span class="w-2.5 h-2.5 rounded-full bg-brand-success animate-pulse"></span>
+                        <span>Server Online</span>
+                    </div>
+
+                    <!-- Profile widget -->
+                    <div
+                        class="flex items-center gap-2.5 pl-2 pr-3.5 py-1 bg-white/10 rounded-full border border-white/15">
+                        <div id="profileAvatar"
+                            class="w-7 h-7 rounded-full bg-white text-brand-ink flex items-center justify-center font-bold text-sm shadow-md">
+                            G</div>
+                        <span id="profileName" class="text-xs font-bold text-white tracking-tight">Guest
+                            Challenger</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Hero Section -->
+            <section
+                class="relative bg-brand-surface rounded-2xl border border-[#e2e8f0] overflow-hidden p-6 md:p-10 mb-8 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6">
+                <!-- Subtle icon watermarks -->
+                <div class="absolute inset-0 pointer-events-none opacity-[0.04] z-0 overflow-hidden">
+                    <svg class="absolute -right-12 -top-12 w-64 h-64 text-brand-ink rotate-[-15deg]" fill="none"
+                        stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                    <svg class="absolute right-1/3 bottom-[-40px] w-48 h-48 text-brand-ink rotate-[12deg]" fill="none"
+                        stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                    </svg>
+                    <svg class="absolute -left-12 top-12 w-56 h-56 text-brand-ink rotate-[18deg]" fill="none"
+                        stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z" />
+                    </svg>
+                </div>
+
+                <div class="relative z-10 space-y-3 max-w-lg text-center md:text-left">
+                    <div
+                        class="inline-flex items-center gap-2 text-xs font-bold tracking-widest text-brand-accent uppercase bg-brand-accent-tint px-3 py-1 rounded-full border border-brand-accent/10">
+                        <span class="w-1.5 h-1.5 rounded-full bg-brand-accent"></span>
+                        Ranked Arena Lobby
+                    </div>
+                    <h1 class="font-display font-extrabold text-4xl md:text-5xl leading-none tracking-tight uppercase">
+                        Best Throw <span class="text-brand-accent">Wins.</span>
+                    </h1>
+                    <p class="text-sm text-brand-ink-soft leading-relaxed">
+                        Mainkan suit batu-kertas-gunting klasik secara multiplayer real-time. Buat ruangan, tantang
+                        teman Anda, dan uji kecerdasan analisis taktik suit Anda!
+                    </p>
+                </div>
+
+                <!-- Quick Stats Grid -->
+                <div
+                    class="relative z-10 grid grid-cols-3 gap-3 md:gap-4 w-full md:w-auto bg-white p-4 rounded-xl border border-[#e2e8f0] shadow-sm">
+                    <div
+                        class="flex flex-col items-center px-4 py-2 border-r border-[#e2e8f0] last:border-none text-center">
+                        <span id="statRooms"
+                            class="font-display font-extrabold text-2xl md:text-3xl text-brand-ink leading-none">0</span>
+                        <span class="text-[10px] font-bold text-brand-ink-faint uppercase tracking-wider mt-1.5">Ruang
+                            Aktif</span>
+                    </div>
+                    <div
+                        class="flex flex-col items-center px-4 py-2 border-r border-[#e2e8f0] last:border-none text-center">
+                        <span id="statPlayers"
+                            class="font-display font-extrabold text-2xl md:text-3xl text-brand-ink leading-none">0</span>
+                        <span class="text-[10px] font-bold text-brand-ink-faint uppercase tracking-wider mt-1.5">Pemain
+                            In</span>
+                    </div>
+                    <div class="flex flex-col items-center px-4 py-2 text-center">
+                        <span id="statDuels"
+                            class="font-display font-extrabold text-2xl md:text-3xl text-brand-ink leading-none">0</span>
+                        <span class="text-[10px] font-bold text-brand-ink-faint uppercase tracking-wider mt-1.5">Duel
+                            Selesai</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Dashboard grid layout -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8 items-start">
+
+                <!-- Card left: Room Management -->
+                <div id="roomManagement"
+                    class="bg-white rounded-2xl border border-[#e2e8f0] p-5 md:p-6 shadow-sm hover:shadow-md transition-all duration-300 relative overflow-hidden">
+                    <div class="flex justify-between items-center pb-4 mb-5 border-b border-[#e2e8f0]">
+                        <h3 class="font-display font-extrabold uppercase tracking-wide text-lg flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 bg-brand-accent rounded-sm rotate-45"></span>
+                            Lobby Manajemen Ruangan
+                        </h3>
+                        <span
+                            class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-brand-success-tint text-brand-success uppercase tracking-wider">Multiplayer</span>
+                    </div>
+
+                    <!-- No Room State -->
+                    <div id="noRoomState">
+                        <div
+                            class="p-4 rounded-xl bg-brand-surface border border-[#e2e8f0] text-xs font-semibold text-brand-ink-soft flex items-start gap-3">
+                            <svg class="w-5 h-5 text-brand-ink shrink-0 mt-0.5" fill="none" stroke="currentColor"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <p>Mulai pertarungan dengan membuat ruangan baru dan bagikan kodenya kepada lawan main Anda,
+                                atau masukkan kode ruangan milik teman Anda di bawah ini.</p>
+                        </div>
+
+                        <div class="space-y-4.5 mt-4">
+                            <div class="space-y-2">
+                                <label
+                                    class="text-[10px] font-extrabold uppercase tracking-widest text-brand-ink-soft">Nama
+                                    Gladiator Anda</label>
+                                <input id="playerNameInput" type="text" placeholder="Masukkan nama bertarung (opsional)"
+                                    class="w-full px-4 py-3 rounded-xl border border-[#e2e8f0] bg-brand-surface text-sm font-semibold focus:outline-none focus:border-brand-ink focus:bg-white transition-colors duration-200">
+                            </div>
+
+                            <button id="createRoomBtn"
+                                class="w-full py-3.5 px-6 rounded-xl bg-brand-accent hover:bg-brand-accent-hover text-white text-xs font-extrabold uppercase tracking-wider transition-all duration-200 active:scale-98 shadow-sm hover:shadow-lg flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M12 4v16m8-8H4" />
+                                </svg>
+                                Buat Ruangan Baru
+                            </button>
+
+                            <div class="relative py-2.5 flex items-center justify-center">
+                                <div class="absolute inset-0 flex items-center"><span
+                                        class="w-full border-t border-[#e2e8f0]"></span></div>
+                                <span
+                                    class="relative z-10 px-3 bg-white text-[10px] font-extrabold uppercase tracking-widest text-brand-ink-faint">Atau
+                                    Gabung</span>
+                            </div>
+
+                            <div class="flex gap-2">
+                                <input id="roomCodeInput" type="text" placeholder="KODE RUANGAN" maxlength="6"
+                                    class="flex-1 px-4 py-3 rounded-xl border border-[#e2e8f0] bg-brand-surface text-center font-mono font-bold text-sm tracking-widest uppercase focus:outline-none focus:border-brand-ink focus:bg-white transition-colors duration-200">
+                                <button id="joinRoomBtn"
+                                    class="py-3 px-6 rounded-xl bg-brand-ink hover:bg-black text-white text-xs font-extrabold uppercase tracking-wider transition-all duration-200 active:scale-98 flex items-center justify-center gap-1.5">Gabung</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Room Active State -->
+                    <div id="roomActiveState" class="hidden space-y-5">
+                        <!-- Ticket Stub Room Code Display -->
+                        <div class="relative p-5 bg-brand-ink text-white rounded-xl flex items-center justify-between gap-4 overflow-hidden shadow-lg"
+                            style="clip-path: polygon(0% 0%, 95% 0%, 100% 50%, 95% 100%, 0% 100%, 5% 50%);">
+                            <div class="absolute left-[-10px] top-1/2 -translate-y-1/2 w-5 h-5 bg-white rounded-full">
+                            </div>
+                            <div class="absolute right-[-10px] top-1/2 -translate-y-1/2 w-5 h-5 bg-white rounded-full">
+                            </div>
+
+                            <div class="space-y-1 pl-3">
+                                <span
+                                    class="text-[10px] font-bold uppercase tracking-widest text-brand-ink-faint block">Kode
+                                    Duel Arena</span>
+                                <div id="roomCodeDisplay" class="flex gap-1.5"></div>
+                            </div>
+
+                            <button id="copyRoomBtn"
+                                class="mr-3 px-4 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all duration-200 flex items-center gap-1.5 bg-white/10 hover:bg-white/15 border border-white/10 text-white">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                                </svg>
+                                Salin
+                            </button>
+                        </div>
+
+                        <!-- Players List -->
+                        <div class="space-y-2.5">
+                            <h4
+                                class="text-[10px] font-extrabold uppercase tracking-widest text-brand-ink-faint flex items-center gap-1.5">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                </svg>
+                                Gladiator Di Ruangan (<span id="playerCount">0</span>/2)
+                            </h4>
+                            <div id="playersList" class="space-y-2"></div>
+                        </div>
+
+                        <!-- Lobby Actions -->
+                        <div class="flex gap-2.5 pt-2 flex-wrap">
+                            <button id="toggleReadyBtn"
+                                class="flex-1 py-3 px-5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all duration-200 active:scale-98 flex items-center justify-center gap-1.5 border bg-brand-success hover:bg-emerald-700 text-white border-transparent">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M5 13l4 4L19 7" />
+                                </svg>
+                                Saya Siap!
+                            </button>
+
+                            <button id="startDuelBtn"
+                                class="py-3 px-6 rounded-xl bg-brand-accent hover:bg-brand-accent-hover text-white text-xs font-extrabold uppercase tracking-wider transition-all duration-200 active:scale-98 shadow-sm hover:shadow-lg flex items-center justify-center gap-1.5">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                Mulai Duel
+                            </button>
+
+                            <button id="leaveRoomBtn"
+                                class="py-3 px-4 rounded-xl border border-[#e2e8f0] hover:border-brand-ink text-brand-ink hover:text-black text-xs font-extrabold uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-1.5">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                                </svg>
+                                Keluar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card right: Duel Stage -->
+                <div id="duelStage"
+                    class="bg-white rounded-2xl border border-[#e2e8f0] p-5 md:p-6 shadow-sm hover:shadow-md transition-all duration-300 relative overflow-hidden">
+                    <div class="flex justify-between items-center pb-4 mb-5 border-b border-[#e2e8f0]">
+                        <h3 class="font-display font-extrabold uppercase tracking-wide text-lg flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 bg-brand-accent rounded-sm rotate-45"></span>
+                            Panggung Duel Arena
+                        </h3>
+                        <span id="duelStatus"
+                            class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-brand-surface-2 text-brand-ink-soft">Menunggu</span>
+                    </div>
+
+                    <!-- No Game State -->
+                    <div id="noGameState"
+                        class="h-[340px] flex flex-col items-center justify-center text-center p-6 space-y-4">
+                        <div
+                            class="w-16 h-16 rounded-full bg-brand-surface border border-[#e2e8f0] flex items-center justify-center text-brand-ink-faint animate-pulse">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z" />
+                            </svg>
+                        </div>
+                        <div class="space-y-1">
+                            <h4 class="font-display font-extrabold uppercase tracking-wide text-sm">Arena Belum Aktif
+                            </h4>
+                            <p id="arenaMessage" class="text-xs text-brand-ink-soft max-w-[280px]">Lobby arena belum
+                                terhubung. Silakan buat atau gabung ke ruangan terlebih dahulu.</p>
+                        </div>
+                    </div>
+
+                    <!-- Game Active State -->
+                    <div id="gameActiveState" class="hidden space-y-5">
+                        <!-- Livescore -->
+                        <div id="livescoreContainer" class="livescore">
+                            <div class="item">
+                                <div class="label">Anda</div>
+                                <div class="value" id="myScore">0</div>
+                            </div>
+                            <div class="item">
+                                <div class="label">⚔️</div>
+                                <div class="value" style="font-size:24px;color:var(--brand-accent);">VS</div>
+                            </div>
+                            <div class="item">
+                                <div class="label">Lawan</div>
+                                <div class="value" id="opponentScore">0</div>
+                            </div>
+                        </div>
+                        <!-- Round Indicator -->
+                        <div id="roundIndicator"
+                            class="p-3.5 rounded-xl border text-center font-bold text-xs uppercase tracking-wider relative overflow-hidden transition-all duration-300 bg-brand-success-tint border-brand-success/15 text-brand-success">
+                            <span class="flex items-center justify-center gap-1.5">
+                                <svg class="w-4 h-4 animate-spin-slow" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                </svg>
+                                Gilirannya Anda! Lempar suit Anda di bawah!
+                            </span>
+                        </div>
+
+                        <!-- Main Duel Showcase -->
+                        <div
+                            class="py-8 px-4 rounded-xl border border-[#e2e8f0] bg-[radial-gradient(circle_at_center,#f8f9fa_0%,#ffffff_100%)] flex items-center justify-center gap-6 relative">
+                            <!-- Left Player -->
+                            <div class="flex flex-col items-center gap-2">
+                                <span
+                                    class="text-[9px] font-extrabold uppercase tracking-widest text-brand-ink-soft">Tangan
+                                    Anda</span>
+                                <div id="myMoveDisplay"
+                                    class="w-20 h-20 rounded-full border-2 flex items-center justify-center text-3xl shadow-sm transition-all duration-300 text-brand-ink-faint bg-white border-[#cbd5e1]">
+                                    <svg class="w-8 h-8 opacity-40" fill="none" stroke="currentColor"
+                                        viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                </div>
+                            </div>
+
+                            <!-- VS -->
+                            <div
+                                class="font-display font-extrabold text-sm text-brand-ink-faint w-10 h-10 rounded-full border border-dashed border-[#cbd5e1] flex items-center justify-center bg-white shadow-sm shrink-0">
+                                VS</div>
+
+                            <!-- Right Player -->
+                            <div class="flex flex-col items-center gap-2">
+                                <span
+                                    class="text-[9px] font-extrabold uppercase tracking-widest text-brand-ink-soft">Tangan
+                                    Lawan</span>
+                                <div id="opponentMoveDisplay"
+                                    class="w-20 h-20 rounded-full border-2 flex items-center justify-center text-3xl shadow-sm transition-all duration-300 text-brand-ink-faint bg-white border-[#e2e8f0]">
+                                    <svg class="w-8 h-8 opacity-40" fill="none" stroke="currentColor"
+                                        viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Round Result -->
+                        <div id="roundResult"
+                            class="hidden p-3.5 rounded-xl border text-center font-display font-extrabold uppercase tracking-wider text-sm">
+                        </div>
+
+                        <!-- Selection Gesture Panel -->
+                        <div class="space-y-4">
+                            <!-- Tombol Gesture Manual -->
+                            <div class="grid grid-cols-3 gap-3">
+                                <button data-move="rock"
+                                    class="move-btn py-5 px-3 rounded-xl border-[1.5px] flex flex-col items-center gap-2 transition-all duration-200 hover:-translate-y-1 hover:shadow-md bg-white border-[#e2e8f0] hover:border-[#cbd5e1]">
+                                    <svg class="w-7 h-7 text-brand-ink-soft shrink-0" fill="none" stroke="currentColor"
+                                        viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                    <span
+                                        class="text-[10px] font-bold uppercase tracking-widest text-brand-ink-soft mt-1">Batu</span>
+                                </button>
+                                <button data-move="paper"
+                                    class="move-btn py-5 px-3 rounded-xl border-[1.5px] flex flex-col items-center gap-2 transition-all duration-200 hover:-translate-y-1 hover:shadow-md bg-white border-[#e2e8f0] hover:border-[#cbd5e1]">
+                                    <svg class="w-7 h-7 text-brand-ink-soft shrink-0" fill="none" stroke="currentColor"
+                                        viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                                    </svg>
+                                    <span
+                                        class="text-[10px] font-bold uppercase tracking-widest text-brand-ink-soft mt-1">Kertas</span>
+                                </button>
+                                <button data-move="scissors"
+                                    class="move-btn py-5 px-3 rounded-xl border-[1.5px] flex flex-col items-center gap-2 transition-all duration-200 hover:-translate-y-1 hover:shadow-md bg-white border-[#e2e8f0] hover:border-[#cbd5e1]">
+                                    <svg class="w-7 h-7 text-brand-ink-soft shrink-0" fill="none" stroke="currentColor"
+                                        viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z" />
+                                    </svg>
+                                    <span
+                                        class="text-[10px] font-bold uppercase tracking-widest text-brand-ink-soft mt-1">Gunting</span>
+                                </button>
+                            </div>
+
+                            <!-- Divider -->
+                            <div class="relative py-2 flex items-center justify-center">
+                                <div class="absolute inset-0 flex items-center"><span
+                                        class="w-full border-t border-[#e2e8f0]"></span></div>
+                                <span
+                                    class="relative z-10 px-3 bg-white text-[10px] font-extrabold uppercase tracking-widest text-brand-ink-faint">Atau
+                                    Deteksi Gambar</span>
+                            </div>
+
+                            <!-- Deteksi Gambar Section -->
+                            <div class="p-4 rounded-xl border border-[#e2e8f0] bg-brand-surface">
+                                <h4
+                                    class="text-xs font-extrabold uppercase tracking-widest text-brand-ink-soft mb-3 flex items-center gap-2">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                    📸 Deteksi Gestur Tangan
+                                </h4>
+
+                                <div class="flex gap-3 mb-3 flex-wrap">
+                                    <input type="file" id="imageUpload" accept="image/*" class="hidden">
+                                    <button onclick="document.getElementById('imageUpload').click()"
+                                        class="flex-1 min-w-[100px] py-2.5 px-4 rounded-xl bg-brand-ink hover:bg-black text-white text-xs font-extrabold uppercase tracking-wider transition-all duration-200 active:scale-98 flex items-center justify-center gap-2">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                        </svg>
+                                        Upload Gambar
+                                    </button>
+                                    <button onclick="captureWebcam()"
+                                        class="flex-1 min-w-[100px] py-2.5 px-4 rounded-xl bg-brand-success hover:bg-emerald-700 text-white text-xs font-extrabold uppercase tracking-wider transition-all duration-200 active:scale-98 flex items-center justify-center gap-2">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        </svg>
+                                        Webcam
+                                    </button>
+                                </div>
+
+                                <!-- Preview & Result -->
+                                <div id="imagePreview"
+                                    class="hidden mt-3 p-3 rounded-lg bg-white border border-[#e2e8f0]">
+                                    <div class="flex items-center gap-4">
+                                        <img id="previewImg"
+                                            class="w-20 h-20 object-cover rounded-lg border-2 border-brand-accent">
+                                        <div class="flex-1">
+                                            <div id="detectionResult" class="text-sm font-bold text-brand-ink"></div>
+                                            <div id="detectionConfidence" class="text-xs text-brand-ink-faint mt-1">
+                                            </div>
+                                            <button id="confirmDetectionBtn"
+                                                class="hidden mt-2 py-1.5 px-4 rounded-lg bg-brand-accent hover:bg-brand-accent-hover text-white text-xs font-extrabold uppercase tracking-wider transition-all duration-200 active:scale-98">
+                                                Gunakan Deteksi Ini
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Webcam Modal - FIXED -->
+                                <div id="webcamModal" class="hidden">
+                                    <div class="modal-content">
+                                        <!-- Header -->
+                                        <div class="flex justify-between items-center mb-4">
+                                            <h4
+                                                class="text-sm font-extrabold uppercase tracking-wider flex items-center gap-2">
+                                                <span class="text-2xl">📷</span> Webcam Tracking
+                                            </h4>
+                                            <div class="flex items-center gap-3">
+                                                <div id="webcamStatus" class="webcam-status inactive">
+                                                    <span class="dot"></span>
+                                                    <span id="webcamStatusText">Offline</span>
+                                                </div>
+                                                <button onclick="closeWebcam()"
+                                                    class="text-brand-ink-faint hover:text-brand-ink transition-colors p-1">
+                                                    <svg class="w-6 h-6" fill="none" stroke="currentColor"
+                                                        viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                                            stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <!-- Video Wrapper -->
+                                        <div class="video-wrapper">
+                                            <video id="webcamVideo" autoplay playsinline muted></video>
+                                            <canvas id="webcamCanvas"></canvas>
+                                            <div id="webcamFps" class="fps-counter-webcam">0 FPS</div>
+                                        </div>
+
+                                        <!-- Gesture Result -->
+                                        <div id="webcamGestureResult" class="webcam-gesture-result">
+                                            <div class="gesture-info">
+                                                <span class="gesture-emoji" id="gestureEmoji">🤖</span>
+                                                <div>
+                                                    <div class="gesture-name" id="gestureName">Menunggu...</div>
+                                                    <div class="gesture-confidence">
+                                                        <span id="gestureConfidenceText">0%</span>
+                                                        <div class="bar">
+                                                            <div class="fill" id="gestureConfidenceBar"
+                                                                style="width:0%"></div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <button id="webcamUseGestureBtn" class="btn-use-gesture hidden">✅
+                                                Gunakan</button>
+                                        </div>
+
+                                        <!-- Controls -->
+                                        <div class="flex gap-3 mt-4 flex-wrap">
+                                            <button id="webcamStartBtn"
+                                                class="flex-1 min-w-[100px] py-3 px-4 rounded-xl bg-brand-success hover:bg-emerald-700 text-white text-xs font-extrabold uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-2">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor"
+                                                    viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                        stroke-width="2"
+                                                        d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                                                </svg>
+                                                Start
+                                            </button>
+                                            <button id="webcamStopBtn"
+                                                class="flex-1 min-w-[100px] py-3 px-4 rounded-xl bg-brand-accent hover:bg-brand-accent-hover text-white text-xs font-extrabold uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+                                                disabled>
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor"
+                                                    viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                        stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                                </svg>
+                                                Stop
+                                            </button>
+                                            <button id="webcamCaptureBtn"
+                                                class="flex-1 min-w-[100px] py-3 px-4 rounded-xl bg-brand-ink hover:bg-black text-white text-xs font-extrabold uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+                                                disabled>
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor"
+                                                    viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                        stroke-width="2"
+                                                        d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                        stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                </svg>
+                                                Capture
+                                            </button>
+                                        </div>
+
+                                        <!-- Track ID -->
+                                        <div class="text-center mt-3">
+                                            <span class="text-[10px] text-brand-ink-faint font-mono"
+                                                id="webcamTrackId">Track ID: -</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- AI Prediction -->
+                                <div id="predictionBox"
+                                    class="hidden p-4 rounded-xl border border-[#e2e8f0] bg-brand-surface space-y-2.5 relative">
+                                    <div class="flex items-center justify-between">
+                                        <span
+                                            class="text-[9px] font-extrabold uppercase tracking-widest text-brand-ink-soft flex items-center gap-1">
+                                            <svg class="w-3.5 h-3.5 text-brand-gold animate-pulse" fill="none"
+                                                stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                            </svg>
+                                            Gemini AI Prediksi Langkah Anda Selanjutnya
+                                        </span>
+                                        <span id="fallbackBadge"
+                                            class="hidden text-[8px] bg-[#cbd5e1] text-brand-ink-soft px-1.5 py-0.5 rounded uppercase font-semibold">Fallback
+                                            Algoritma</span>
+                                    </div>
+
+                                    <div class="grid grid-cols-3 gap-2.5 text-center">
+                                        <div class="space-y-0.5 bg-white p-2 rounded-lg border border-[#e2e8f0]">
+                                            <span
+                                                class="text-[9px] text-brand-ink-faint block uppercase font-bold">Batu</span>
+                                            <span id="predRock" class="font-mono text-xs font-bold">0%</span>
+                                        </div>
+                                        <div class="space-y-0.5 bg-white p-2 rounded-lg border border-[#e2e8f0]">
+                                            <span
+                                                class="text-[9px] text-brand-ink-faint block uppercase font-bold">Kertas</span>
+                                            <span id="predPaper" class="font-mono text-xs font-bold">0%</span>
+                                        </div>
+                                        <div class="space-y-0.5 bg-white p-2 rounded-lg border border-[#e2e8f0]">
+                                            <span
+                                                class="text-[9px] text-brand-ink-faint block uppercase font-bold">Gunting</span>
+                                            <span id="predScissors" class="font-mono text-xs font-bold">0%</span>
+                                        </div>
+                                    </div>
+
+                                    <div id="confidenceDisplay"
+                                        class="text-[10px] text-brand-ink-soft leading-tight flex items-center gap-1">
+                                        <svg class="w-3.5 h-3.5 text-brand-success" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                                        </svg>
+                                        AI Membaca kecenderungan lemparan Anda dengan tingkat keyakinan sebesar <strong
+                                            id="confidenceValue" class="font-bold">0%</strong>.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Global Leaderboard Panel -->
+            <div
+                class="bg-white rounded-2xl border border-[#e2e8f0] p-5 md:p-6 shadow-sm hover:shadow-md transition-all duration-300 relative overflow-hidden">
+                <div class="flex justify-between items-center pb-4 mb-5 border-b border-[#e2e8f0] flex-wrap gap-3">
+                    <h3 class="font-display font-extrabold uppercase tracking-wide text-lg flex items-center gap-2">
+                        <svg class="w-5 h-5 text-brand-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+                        </svg>
+                        Papan Peringkat Gladiator (Leaderboard)
+                    </h3>
+                    <button id="refreshLeaderboard"
+                        class="px-4 py-2 text-xs font-bold text-brand-ink hover:text-black border border-[#e2e8f0] hover:border-brand-ink bg-white hover:bg-brand-surface rounded-xl transition-all duration-200 flex items-center gap-2 active:scale-98">
+                        <svg id="refreshIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                        Segarkan Papan
+                    </button>
+                </div>
+
+                <div id="leaderboardList" class="space-y-2">
+                    <div class="text-center py-8 text-brand-ink-faint text-xs">
+                        <svg class="w-12 h-12 text-[#e2e8f0] mx-auto mb-3 animate-pulse" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+                        </svg>
+                        Belum ada skor tercatat. Jadilah gladiator pertama!
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <footer
+                class="text-center pt-8 pb-4 text-xs text-brand-ink-faint font-semibold tracking-wide border-t border-[#e2e8f0] mt-12">
+                &copy; GameDuel Arena 2026 &middot; Dibuat oleh I Putu Sutha Satyawan
+            </footer>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        //  UUID GENERATOR
+        // ============================================================
+        function generateUUID() {
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+                const r = Math.random() * 16 | 0;
+                const v = c === 'x' ? r : (r & 0x3 | 0x8);
+                return v.toString(16);
+            });
+        }
+
+        // ============================================================
+        //  STATE
+        // ============================================================
+        let currentUserId = localStorage.getItem('userId') || generateUUID();
+        localStorage.setItem('userId', currentUserId);
+        let currentTurn = null;
+        let myPlayerId = null;
+
+        // Update profile
+        const profileAvatar = document.getElementById('profileAvatar');
+        const profileName = document.getElementById('profileName');
+        if (profileAvatar) profileAvatar.textContent = currentUserId.charAt(0).toUpperCase();
+        if (profileName) profileName.textContent = `Player_${currentUserId.slice(0, 8)}`;
+
+        // ============================================================
+        //  JAVASCRIPT APPLICATION LOGIC
+        // ============================================================
+        // --- Loading Screen ---
+        const loadingScreen = document.getElementById('loadingScreen');
+        const loadingStatus = document.getElementById('loadingStatus');
+        const loadingProgress = document.getElementById('loadingProgress');
+        const app = document.getElementById('app');
+
+        function updateLoading(status, progress) {
+            if (status) loadingStatus.textContent = status;
+            if (progress !== undefined) loadingProgress.style.width = progress + '%';
+        }
+
+        // --- State ---
+        let currentRoom = null;
+        let currentPlayer = null;
+        let gameSession = null;
+        let isReady = false;
+        let leaderboard = [];
+        let isServerOnline = true;
+        let stats = { rooms: 0, players: 0, duels: 0 };
+        let isLoading = false;
+
+        // --- DOM Refs ---
+        const $ = id => document.getElementById(id);
+        const toastContainer = $('toastContainer');
+        const serverStatus = $('serverStatus');
+        const statRooms = $('statRooms');
+        const statPlayers = $('statPlayers');
+        const statDuels = $('statDuels');
+        const noRoomState = $('noRoomState');
+        const roomActiveState = $('roomActiveState');
+        const roomCodeDisplay = $('roomCodeDisplay');
+        const playersList = $('playersList');
+        const playerCount = $('playerCount');
+        const createRoomBtn = $('createRoomBtn');
+        const joinRoomBtn = $('joinRoomBtn');
+        const roomCodeInput = $('roomCodeInput');
+        const playerNameInput = $('playerNameInput');
+        const toggleReadyBtn = $('toggleReadyBtn');
+        const startDuelBtn = $('startDuelBtn');
+        const leaveRoomBtn = $('leaveRoomBtn');
+        const copyRoomBtn = $('copyRoomBtn');
+        const duelStatus = $('duelStatus');
+        const noGameState = $('noGameState');
+        const gameActiveState = $('gameActiveState');
+        const arenaMessage = $('arenaMessage');
+        const roundIndicator = $('roundIndicator');
+        const myMoveDisplay = $('myMoveDisplay');
+        const opponentMoveDisplay = $('opponentMoveDisplay');
+        const roundResult = $('roundResult');
+        const predictionBox = $('predictionBox');
+        const predRock = $('predRock');
+        const predPaper = $('predPaper');
+        const predScissors = $('predScissors');
+        const confidenceValue = $('confidenceValue');
+        const fallbackBadge = $('fallbackBadge');
+        const refreshLeaderboard = $('refreshLeaderboard');
+        const leaderboardList = $('leaderboardList');
+        const refreshIcon = $('refreshIcon');
+
+        // --- Toast System ---
+        function showToast(msg, type = 'info') {
+            const id = Date.now() + Math.random();
+            const colors = {
+                success: 'border-l-4 border-l-brand-success border-[#e2e8f0]',
+                error: 'border-l-4 border-l-brand-accent border-[#e2e8f0]',
+                info: 'border-l-4 border-l-brand-ink border-[#e2e8f0]'
+            };
+            const icons = {
+                success: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>',
+                error: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
+                info: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>'
+            };
+            const bgColors = {
+                success: 'bg-brand-success-tint text-brand-success',
+                error: 'bg-brand-accent-tint text-brand-accent',
+                info: 'bg-brand-surface text-brand-ink'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `p-4 rounded-xl border bg-white shadow-xl flex items-center gap-3 ${colors[type]}`;
+            toast.style.animation = 'slideIn 0.3s ease-out';
+            toast.innerHTML = `
+                <div class="p-1.5 rounded-full ${bgColors[type]}">${icons[type]}</div>
+                <span class="text-xs font-semibold tracking-tight">${msg}</span>
+            `;
+            toastContainer.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.animation = 'slideOut 0.3s ease-in';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // --- API Helpers ---
+        async function apiFetch(url, options = {}) {
+            try {
+                const res = await fetch(url, {
+                    ...options,
+                    headers: { 'Content-Type': 'application/json', ...options.headers }
+                });
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    throw new Error(err.error || `HTTP ${res.status}`);
+                }
+                return await res.json();
+            } catch (err) {
+                showToast(err.message || 'Koneksi server bermasalah', 'error');
+                throw err;
+            }
+        }
+
+        // --- Health Check ---
+        async function checkHealth() {
+            try {
+                const res = await fetch('/api/health');
+                isServerOnline = res.ok;
+                const statusDot = serverStatus.querySelector('span');
+                const statusText = serverStatus.querySelector('span:last-child');
+                if (isServerOnline) {
+                    statusDot.className = 'w-2.5 h-2.5 rounded-full bg-brand-success animate-pulse';
+                    statusText.textContent = 'Server Online';
+                } else {
+                    statusDot.className = 'w-2.5 h-2.5 rounded-full bg-brand-accent';
+                    statusText.textContent = 'Server Offline';
+                }
+                return isServerOnline;
+            } catch {
+                isServerOnline = false;
+                const statusDot = serverStatus.querySelector('span');
+                const statusText = serverStatus.querySelector('span:last-child');
+                statusDot.className = 'w-2.5 h-2.5 rounded-full bg-brand-accent';
+                statusText.textContent = 'Server Offline';
+                return false;
+            }
+        }
+
+        // --- Leaderboard ---
+        async function fetchLeaderboard() {
+            refreshIcon.classList.add('animate-spin');
+            try {
+                const data = await apiFetch('/api/leaderboard?limit=10');
+                leaderboard = data;
+                renderLeaderboard();
+
+                const totalDuels = data.reduce((acc, item) => acc + (item.games_played || 0), 0);
+                stats.duels = totalDuels;
+                if (currentRoom) stats.rooms = 1;
+                stats.players = currentRoom ? currentRoom.players.length : data.length;
+                updateStats();
+            } catch {
+                // Already handled by apiFetch
+            } finally {
+                refreshIcon.classList.remove('animate-spin');
+            }
+        }
+
+        function renderLeaderboard() {
+            if (!leaderboard.length) {
+                leaderboardList.innerHTML = `
+                    <div class="text-center py-8 text-brand-ink-faint text-xs">
+                        <svg class="w-12 h-12 text-[#e2e8f0] mx-auto mb-3 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+                        </svg>
+                        Belum ada skor tercatat. Jadilah gladiator pertama!
+                    </div>
+                `;
+                return;
+            }
+
+            leaderboardList.innerHTML = leaderboard.map((player, index) => {
+                const isGold = index === 0;
+                const isSilver = index === 1;
+                const isBronze = index === 2;
+                const medal = isGold ? '🥇' : isSilver ? '🥈' : isBronze ? '🥉' : `#${index + 1}`;
+                const bgClass = isGold ? 'bg-brand-gold-tint border-brand-gold/15' : 'bg-brand-surface border-[#e2e8f0]';
+
+                return `
+                    <div class="flex items-center justify-between p-3.5 rounded-xl border transition-all duration-200 ${bgClass}">
+                        <div class="flex items-center gap-3">
+                            <span class="w-7 h-7 rounded-full flex items-center justify-center font-display font-extrabold text-sm ${isGold ? 'text-brand-gold bg-white' : isSilver ? 'text-gray-500 bg-white' : isBronze ? 'text-amber-800 bg-white' : 'text-brand-ink-faint'}">${medal}</span>
+                            <span class="text-xs font-bold">${player.player_name}</span>
+                        </div>
+                        <div class="flex items-center gap-6">
+                            <div class="text-right">
+                                <span class="text-[10px] text-brand-ink-faint uppercase font-bold block">Pertandingan</span>
+                                <span class="font-mono text-xs font-bold">${player.games_played}</span>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-[10px] text-brand-ink-faint uppercase font-bold block">Skor</span>
+                                <span class="font-mono text-xs font-extrabold text-brand-ink">${player.score} PTS</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ============================================================
+        //  SCORE & OVERLAY FUNCTIONS
+        // ============================================================
+
+        let playerScores = { me: 0, opponent: 0 };
+        let playerNames = { me: '', opponent: '' };
+
+        function updateLivescore() {
+            const myScoreEl = document.getElementById('myScore');
+            const oppScoreEl = document.getElementById('opponentScore');
+
+            if (myScoreEl) myScoreEl.textContent = playerScores.me;
+            if (oppScoreEl) oppScoreEl.textContent = playerScores.opponent;
+        }
+
+        function showWinOverlay(isWinner, scoreMe, scoreOpp, opponentName) {
+            const overlay = document.getElementById('gameOverlay');
+            const icon = document.getElementById('overlayIcon');
+            const title = document.getElementById('overlayTitle');
+            const subtitle = document.getElementById('overlaySubtitle');
+            const p1Name = document.getElementById('overlayPlayer1Name');
+            const p1Score = document.getElementById('overlayPlayer1Score');
+            const p2Name = document.getElementById('overlayPlayer2Name');
+            const p2Score = document.getElementById('overlayPlayer2Score');
+
+            if (isWinner) {
+                icon.textContent = '🏆';
+                title.textContent = '🎉 ANDA MENANG!';
+                subtitle.textContent = `Selamat! Anda berhasil mengalahkan ${opponentName || 'lawan'}!`;
+                title.style.color = '#f39c12';
+                createConfetti();
+            } else {
+                icon.textContent = '💪';
+                title.textContent = '😔 ANDA KALAH';
+                subtitle.textContent = `Jangan menyerah! ${opponentName || 'Lawan'} berhasil mengalahkan Anda.`;
+                title.style.color = '#e63946';
+            }
+
+            p1Name.textContent = playerNames.me || 'Anda';
+            p1Score.textContent = scoreMe;
+            p1Score.className = `score ${isWinner ? 'winner' : ''}`;
+
+            p2Name.textContent = opponentName || 'Lawan';
+            p2Score.textContent = scoreOpp;
+            p2Score.className = `score ${!isWinner ? 'winner' : ''}`;
+
+            overlay.style.display = 'flex';
+        }
+
+        function closeOverlay() {
+            document.getElementById('gameOverlay').style.display = 'none';
+            gameSession = null;
+            currentTurn = null;
+            playerScores = { me: 0, opponent: 0 };
+            renderRoom();
+        }
+
+        function createConfetti() {
+            const colors = ['#e63946', '#f39c12', '#2ecc71', '#3498db', '#9b59b6', '#e67e22'];
+            for (let i = 0; i < 100; i++) {
+                const el = document.createElement('div');
+                el.className = 'confetti';
+                el.style.left = Math.random() * 100 + 'vw';
+                el.style.background = colors[Math.floor(Math.random() * colors.length)];
+                el.style.width = (5 + Math.random() * 10) + 'px';
+                el.style.height = (5 + Math.random() * 10) + 'px';
+                el.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+                el.style.animationDuration = (2 + Math.random() * 3) + 's';
+                el.style.animationDelay = (Math.random() * 2) + 's';
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 5000);
+            }
+        }
+
+        function updateStats() {
+            statRooms.textContent = stats.rooms;
+            statPlayers.textContent = stats.players;
+            statDuels.textContent = stats.duels;
+        }
+
+        // --- Room Management ---
+        async function createRoom() {
+            if (isLoading) return;
+            isLoading = true;
+            createRoomBtn.disabled = true;
+            createRoomBtn.innerHTML = '<div class="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin"></div>';
+
+            try {
+                const data = await apiFetch('/api/rooms', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        hostId: currentUserId,
+                        maxPlayers: 2
+                    })
+                });
+                currentRoom = data.room;
+                currentPlayer = data.player;
+                isReady = false;
+                gameSession = null;
+                renderRoom();
+                showToast(`Ruangan berhasil dibuat: ${data.room.room_code}`, 'success');
+            } catch {
+                // handled
+            } finally {
+                isLoading = false;
+                createRoomBtn.disabled = false;
+                createRoomBtn.innerHTML = `
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                    </svg>
+                    Buat Ruangan Baru
+                `;
+            }
+        }
+
+        async function joinRoom() {
+            const code = roomCodeInput.value.trim().toUpperCase();
+            if (!code) {
+                showToast('Silakan masukkan kode ruangan terlebih dahulu', 'error');
+                return;
+            }
+            if (isLoading) return;
+            isLoading = true;
+            joinRoomBtn.disabled = true;
+            joinRoomBtn.innerHTML = '<div class="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin"></div>';
+
+            try {
+                const data = await apiFetch('/api/rooms/join', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        roomCode: code,
+                        userId: currentUserId,
+                        playerName: playerNameInput.value.trim() || `Player_${currentUserId.slice(0, 8)}`
+                    })
+                });
+                currentRoom = data;
+                const joiner = data.players.find(p => p.user_id === currentUserId);
+                currentPlayer = joiner || null;
+                isReady = false;
+                gameSession = null;
+                renderRoom();
+                showToast(`Berhasil bergabung ke ruangan: ${code}`, 'success');
+            } catch {
+                // handled
+            } finally {
+                isLoading = false;
+                joinRoomBtn.disabled = false;
+                joinRoomBtn.innerHTML = 'Gabung';
+            }
+        }
+
+        async function fetchRoom(code) {
+            try {
+                const data = await apiFetch(`/api/rooms/${code}`);
+                console.log('📦 Room data fetched:', data);
+
+                currentRoom = data;
+
+                if (currentPlayer) {
+                    const synced = data.players?.find(p => p.id === currentPlayer.id);
+                    if (synced) {
+                        currentPlayer = synced;
+                        isReady = synced.is_ready || false;
+                    }
+                }
+
+                if (data.players) {
+                    const me = data.players.find(p => p.id === currentPlayer?.id);
+                    const opponent = data.players.find(p => p.id !== currentPlayer?.id);
+
+                    if (me) {
+                        playerNames.me = me.player_name;
+                        playerScores.me = me.score || 0;
+                        myPlayerId = me.id;
+                    }
+                    if (opponent) {
+                        playerNames.opponent = opponent.player_name;
+                        playerScores.opponent = opponent.score || 0;
+                    }
+                    updateLivescore();
+                }
+
+                if (data.status === 'playing') {
+                    try {
+                        const gameResult = await apiFetch(`/api/games/session/${data.id}`).catch(() => null);
+                        console.log('🎮 Game session from API:', gameResult);
+
+                        if (gameResult && gameResult.id) {
+                            gameSession = gameResult;
+
+                            if (gameSession.current_turn) {
+                                currentTurn = gameSession.current_turn;
+                            } else if (gameSession.currentTurn) {
+                                currentTurn = gameSession.currentTurn;
+                            } else {
+                                if (data.players && data.players.length > 0) {
+                                    currentTurn = data.players[0].id;
+                                }
+                            }
+
+                            console.log('🎯 Updated currentTurn:', currentTurn);
+
+                            updateTurnDisplay();
+                            noGameState.classList.add('hidden');
+                            gameActiveState.classList.remove('hidden');
+
+                            const duelStatusEl = document.getElementById('duelStatus');
+                            if (duelStatusEl) {
+                                duelStatusEl.textContent = 'Bertarung';
+                                duelStatusEl.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-brand-accent-tint text-brand-accent';
+                            }
+                        } else {
+                            console.log('ℹ️ No active game session found');
+                            gameSession = null;
+                            currentTurn = null;
+                            noGameState.classList.remove('hidden');
+                            gameActiveState.classList.add('hidden');
+
+                            const duelStatusEl = document.getElementById('duelStatus');
+                            if (duelStatusEl) {
+                                duelStatusEl.textContent = 'Menunggu';
+                                duelStatusEl.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-brand-surface-2 text-brand-ink-soft';
+                            }
+                        }
+                    } catch (err) {
+                        console.log('ℹ️ Error fetching game session:', err);
+                        gameSession = null;
+                        currentTurn = null;
+                        noGameState.classList.remove('hidden');
+                        gameActiveState.classList.add('hidden');
+                    }
+                } else {
+                    gameSession = null;
+                    currentTurn = null;
+                    noGameState.classList.remove('hidden');
+                    gameActiveState.classList.add('hidden');
+
+                    const duelStatusEl = document.getElementById('duelStatus');
+                    if (duelStatusEl) {
+                        duelStatusEl.textContent = 'Menunggu';
+                        duelStatusEl.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-brand-surface-2 text-brand-ink-soft';
+                    }
+                }
+
+                renderRoom();
+
+            } catch (error) {
+                console.error('❌ Fetch room error:', error);
+                showToast('Error: ' + error.message, 'error');
+            }
+        }
+
+        function renderRoom() {
+            if (!currentRoom) {
+                noRoomState.classList.remove('hidden');
+                roomActiveState.classList.add('hidden');
+                duelStatus.textContent = 'Menunggu';
+                duelStatus.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-brand-surface-2 text-brand-ink-soft';
+                noGameState.classList.remove('hidden');
+                gameActiveState.classList.add('hidden');
+                arenaMessage.textContent = 'Lobby arena belum terhubung. Silakan buat atau gabung ke ruangan terlebih dahulu.';
+                return;
+            }
+
+            noRoomState.classList.add('hidden');
+            roomActiveState.classList.remove('hidden');
+
+            roomCodeDisplay.innerHTML = currentRoom.room_code.split('').map(char => `
+                <span class="font-mono text-2xl md:text-3xl font-extrabold tracking-wider bg-white/10 px-2.5 py-0.5 rounded border border-white/5">${char}</span>
+            `).join('');
+
+            playerCount.textContent = currentRoom.players.length;
+            playersList.innerHTML = currentRoom.players.map((p, idx) => {
+                const isMe = p.id === currentPlayer?.id;
+                const isHost = p.user_id === currentRoom.host_id;
+                return `
+                    <div class="flex items-center justify-between p-3 rounded-xl border border-[#e2e8f0] bg-brand-surface hover:border-[#cbd5e1] transition-colors duration-200">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-full bg-brand-ink text-white flex items-center justify-center font-bold text-xs">${p.player_name.charAt(0).toUpperCase()}</div>
+                            <div class="space-y-0.5">
+                                <span class="text-xs font-bold flex items-center gap-1.5">
+                                    ${p.player_name}
+                                    ${isMe ? '<span class="text-[9px] text-brand-ink-faint font-medium">(Anda)</span>' : ''}
+                                </span>
+                                <span class="text-[10px] text-brand-ink-faint block leading-none">Skor: ${p.score} PTS · Main: ${p.games_played}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            ${isHost ? '<span class="flex items-center gap-1 text-[9px] font-extrabold uppercase tracking-wider text-brand-gold bg-brand-gold-tint px-2 py-0.5 rounded-full border border-brand-gold/15"><svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg> Host</span>' : ''}
+                            <span class="text-[10px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full ${p.is_ready ? 'bg-brand-success-tint text-brand-success' : 'bg-amber-50 text-amber-600'}">${p.is_ready ? 'Siap' : 'Menunggu'}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            if (isReady) {
+                toggleReadyBtn.className = 'flex-1 py-3 px-5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all duration-200 active:scale-98 flex items-center justify-center gap-1.5 border bg-brand-success-tint border-brand-success/10 text-brand-success hover:opacity-90';
+                toggleReadyBtn.innerHTML = `
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    Batalkan Siap ✔
+                `;
+            } else {
+                toggleReadyBtn.className = 'flex-1 py-3 px-5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all duration-200 active:scale-98 flex items-center justify-center gap-1.5 border bg-brand-success hover:bg-emerald-700 text-white border-transparent';
+                toggleReadyBtn.innerHTML = `
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    Saya Siap!
+                `;
+            }
+
+            const isMeHost = currentRoom.host_id === currentPlayer?.user_id;
+            if (isMeHost) {
+                startDuelBtn.style.display = 'flex';
+                const allReady = currentRoom.players.every(p => p.is_ready) && currentRoom.players.length >= 2;
+                startDuelBtn.disabled = !allReady;
+                startDuelBtn.className = `py-3 px-6 rounded-xl ${allReady ? 'bg-brand-accent hover:bg-brand-accent-hover' : 'opacity-40 pointer-events-none'} text-white text-xs font-extrabold uppercase tracking-wider transition-all duration-200 active:scale-98 shadow-sm hover:shadow-lg flex items-center justify-center gap-1.5`;
+            } else {
+                startDuelBtn.style.display = 'none';
+            }
+
+            if (currentPlayer) {
+                profileAvatar.textContent = currentPlayer.player_name.charAt(0).toUpperCase();
+                profileName.textContent = currentPlayer.player_name;
+            }
+
+            stats.rooms = 1;
+            stats.players = currentRoom.players.length;
+            updateStats();
+
+            if (gameSession) {
+                duelStatus.textContent = 'Bertarung';
+                duelStatus.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-brand-accent-tint text-brand-accent';
+                noGameState.classList.add('hidden');
+                gameActiveState.classList.remove('hidden');
+            } else {
+                duelStatus.textContent = 'Menunggu';
+                duelStatus.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-brand-surface-2 text-brand-ink-soft';
+                noGameState.classList.remove('hidden');
+                gameActiveState.classList.add('hidden');
+                arenaMessage.textContent = currentRoom.players.length >= 2 ? 'Lobby siap, klik tombol "Mulai Duel" oleh Host jika seluruh gladiator telah siap.' : 'Menunggu pemain kedua bergabung...';
+            }
+
+            if (currentPlayer && currentRoom?.players) {
+                const me = currentRoom.players.find(p => p.id === currentPlayer.id);
+                const opponent = currentRoom.players.find(p => p.id !== currentPlayer.id);
+
+                if (me) {
+                    playerScores.me = me.score || 0;
+                    playerNames.me = me.player_name;
+                }
+                if (opponent) {
+                    playerScores.opponent = opponent.score || 0;
+                    playerNames.opponent = opponent.player_name;
+                }
+                updateLivescore();
+            }
+        }
+
+        // --- Game Actions ---
+        async function toggleReady() {
+            if (!currentPlayer || isLoading) return;
+            isLoading = true;
+            try {
+                const targetState = !isReady;
+                await apiFetch('/api/players/ready', {
+                    method: 'PUT',
+                    body: JSON.stringify({ playerId: currentPlayer.id, isReady: targetState })
+                });
+                isReady = targetState;
+                showToast(targetState ? 'Status: Siap Bertarung! ⚔️' : 'Status: Batal Siap', 'info');
+                if (currentRoom) fetchRoom(currentRoom.room_code);
+            } catch {
+                // handled
+            } finally {
+                isLoading = false;
+            }
+        }
+
+        async function startGame() {
+            if (!currentRoom || isLoading) return;
+            isLoading = true;
+            try {
+                const data = await apiFetch('/api/games/start', {
+                    method: 'POST',
+                    body: JSON.stringify({ roomId: currentRoom.id })
+                });
+
+                console.log('🎮 Game started response:', data);
+
+                if (data.game) {
+                    gameSession = data.game;
+                } else if (data.id) {
+                    gameSession = data;
+                } else {
+                    gameSession = data;
+                }
+
+                if (data.currentTurn) {
+                    currentTurn = data.currentTurn;
+                } else if (data.current_turn) {
+                    currentTurn = data.current_turn;
+                } else if (gameSession?.current_turn) {
+                    currentTurn = gameSession.current_turn;
+                } else {
+                    if (currentRoom.players && currentRoom.players.length > 0) {
+                        currentTurn = currentRoom.players[0].id;
+                    }
+                }
+
+                myPlayerId = currentPlayer?.id || null;
+
+                console.log('🎯 currentTurn (player ID):', currentTurn);
+                console.log('👤 myPlayerId (player ID):', myPlayerId);
+                console.log('👤 currentPlayer.id:', currentPlayer?.id);
+                console.log('✅ Is my turn?', currentTurn === currentPlayer?.id);
+
+                if (!currentTurn) {
+                    console.error('❌ currentTurn is null!');
+                    showToast('❌ Gagal menentukan giliran pertama!', 'error');
+                    isLoading = false;
+                    return;
+                }
+
+                roundResult.classList.add('hidden');
+                predictionBox.classList.add('hidden');
+
+                updateTurnDisplay();
+                renderRoom();
+
+                const isMyTurn = currentTurn === currentPlayer?.id;
+                showToast(
+                    isMyTurn ? '⚔️ GILIRAN ANDA! Pilih gerakan!' : '⚔️ Menunggu giliran lawan...',
+                    'success'
+                );
+
+            } catch (error) {
+                console.error('❌ Start game error:', error);
+                showToast('Error: ' + error.message, 'error');
+            } finally {
+                isLoading = false;
+            }
+        }
+
+        async function throwMove(move) {
+            console.log('🎯 throwMove called with:', move);
+
+            // ============================================================
+            // ✅ TAMBAHKAN MAPPING GESTURE DI SINI
+            // ============================================================
+            const gestureMap = {
+                'batu': 'rock',
+                'gunting': 'scissors',
+                'kertas': 'paper',
+                'rock': 'rock',
+                'paper': 'paper',
+                'scissors': 'scissors'
+            };
+
+            // Normalisasi gesture ke bahasa Inggris
+            const normalizedMove = gestureMap[move] || move;
+            console.log('🔄 Normalized move:', normalizedMove);
+
+            // Gunakan normalizedMove untuk validasi dan payload
+            const finalMove = normalizedMove;
+
+            // CEK GILIRAN (tetap sama)
+            if (currentTurn !== currentPlayer?.id) {
+                console.log('❌ Not your turn!');
+                showToast('⏳ Bukan giliran Anda! Tunggu giliran Anda.', 'error');
+                return;
+            }
+
+            if (!gameSession) {
+                console.error('❌ gameSession is null/undefined');
+                showToast('Game session tidak ditemukan!', 'error');
+                return;
+            }
+
+            if (!currentPlayer || !currentPlayer.id) {
+                console.error('❌ currentPlayer invalid:', currentPlayer);
+                showToast('Player tidak valid!', 'error');
+                return;
+            }
+
+            if (isLoading) {
+                console.log('⏳ Still loading, please wait...');
+                return;
+            }
+
+            // EKSTRAK GAME SESSION ID (tetap sama)
+            let gameSessionId = null;
+
+            if (gameSession.id) {
+                gameSessionId = gameSession.id;
+            } else if (gameSession.game && gameSession.game.id) {
+                gameSessionId = gameSession.game.id;
+                gameSession = gameSession.game;
+            } else if (gameSession.session_id) {
+                gameSessionId = gameSession.session_id;
+            } else if (gameSession.gameSessionId) {
+                gameSessionId = gameSession.gameSessionId;
+            }
+
+            if (!gameSessionId) {
+                for (let key in gameSession) {
+                    if (key.toLowerCase().includes('id') && typeof gameSession[key] === 'string') {
+                        if (gameSession[key].length > 10) {
+                            gameSessionId = gameSession[key];
+                            break;
+                        }
+                    }
+                }
+            }
+
+            console.log('🔍 Final gameSessionId:', gameSessionId);
+
+            if (!gameSessionId) {
+                console.error('❌ Cannot extract gameSessionId');
+                showToast('⚠️ Game session ID tidak valid!', 'error');
+                return;
+            }
+
+            // SET LOADING
+            isLoading = true;
+
+            // Disable all move buttons
+            document.querySelectorAll('.move-btn').forEach(btn => {
+                btn.style.borderColor = '#e2e8f0';
+                btn.style.backgroundColor = 'white';
+                btn.disabled = true;
+            });
+
+            // Highlight selected move - gunakan move asli untuk highlight
+            const selectedBtn = document.querySelector(`[data-move="${move}"]`);
+            if (selectedBtn) {
+                selectedBtn.style.borderColor = '#e63946';
+                selectedBtn.style.backgroundColor = '#fde8ea';
+            }
+
+            // Show loading
+            const roundIndicator = document.getElementById('roundIndicator');
+            if (roundIndicator) {
+                roundIndicator.innerHTML = `
+            <span class="flex items-center justify-center gap-1.5">
+                <div class="w-4 h-4 rounded-full border-2 border-brand-accent/30 border-t-brand-accent animate-spin"></div>
+                Mengirim langkah ${move.toUpperCase()}...
+            </span>
+        `;
+            }
+
+            try {
+                // ✅ BUILD PAYLOAD DENGAN finalMove (sudah dinormalisasi)
+                const payload = {
+                    gameSessionId: gameSessionId,
+                    playerId: currentPlayer.id,
+                    actionData: {
+                        type: finalMove,  // ← PAKAI finalMove
+                        move: finalMove   // ← PAKAI finalMove
+                    }
+                };
+
+                console.log('📤 Sending payload:', payload);
+
+                const response = await fetch('/api/games/move', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+                console.log('📥 Response:', data);
+
+                if (!response.ok) {
+                    throw new Error(data.error || `HTTP ${response.status}`);
+                }
+
+                // ... SISANYA SAMA SEPERTI SEBELUMNYA ...
+                // (kode dari sini sampai akhir tetap sama)
+
+                if (data.scores) {
+                    playerScores.me = data.scores.me || playerScores.me;
+                    playerScores.opponent = data.scores.opponent || playerScores.opponent;
+                    updateLivescore();
+                }
+
+                if (data.currentTurn || data.nextTurn) {
+                    currentTurn = data.currentTurn || data.nextTurn;
+                    updateTurnDisplay();
+                }
+
+                if (data.gameStatus === 'finished') {
+                    const isWinner = data.winnerId && data.winnerId === currentPlayer.id;
+                    const isDraw = !data.winnerId;
+
+                    const myScore = data.scores?.me || playerScores.me;
+                    const oppScore = data.scores?.opponent || playerScores.opponent;
+
+                    const roundResult = document.getElementById('roundResult');
+                    if (roundResult) {
+                        roundResult.classList.remove('hidden');
+                        roundResult.className = `p-3.5 rounded-xl border text-center font-display font-extrabold uppercase tracking-wider text-sm ${isWinner ? 'bg-brand-success-tint border-brand-success/15 text-brand-success' :
+                            isDraw ? 'bg-brand-surface border-[#e2e8f0] text-brand-ink-soft' :
+                                'bg-brand-accent-tint border-brand-accent/15 text-brand-accent'
+                            }`;
+                        roundResult.textContent = isDraw ? '🤝 Pertarungan Seri!' : (isWinner ? '🏆 Anda Menang!' : '💀 Lawan Menang!');
+                    }
+
+                    if (data.prediction) {
+                        const predictionBox = document.getElementById('predictionBox');
+                        if (predictionBox) {
+                            predictionBox.classList.remove('hidden');
+                            document.getElementById('predRock').textContent = `${(data.prediction[0] * 100).toFixed(0)}%`;
+                            document.getElementById('predPaper').textContent = `${(data.prediction[1] * 100).toFixed(0)}%`;
+                            document.getElementById('predScissors').textContent = `${(data.prediction[2] * 100).toFixed(0)}%`;
+                            document.getElementById('confidenceValue').textContent = `${(data.confidence * 100).toFixed(0)}%`;
+                        }
+                    }
+
+                    setTimeout(() => {
+                        if (isDraw) {
+                            showToast('🤝 Pertandingan Seri!', 'info');
+                        } else {
+                            showWinOverlay(isWinner, myScore, oppScore, data.opponentName || 'Lawan');
+                        }
+                    }, 500);
+
+                    fetchLeaderboard();
+                    gameSession = null;
+                    currentTurn = null;
+                    renderRoom();
+
+                } else if (data.gameStatus === 'playing') {
+                    showToast(`✅ Anda mengeluarkan ${move.toUpperCase()}. Menunggu lawan...`, 'info');
+                    updateTurnDisplay();
+
+                    if (currentRoom) {
+                        setTimeout(() => {
+                            fetchRoom(currentRoom.room_code);
+                        }, 1000);
+                    }
+                } else {
+                    showToast(`ℹ️ Status: ${data.gameStatus}`, 'info');
+                }
+
+            } catch (error) {
+                console.error('❌ Move error:', error);
+                showToast('❌ Error: ' + error.message, 'error');
+
+                const roundIndicator = document.getElementById('roundIndicator');
+                if (roundIndicator) {
+                    roundIndicator.innerHTML = `
+                <span class="flex items-center justify-center gap-1.5 text-brand-accent">
+                    ❌ Gagal mengirim langkah. Coba lagi!
+                </span>
+            `;
+                }
+
+            } finally {
+                isLoading = false;
+                document.querySelectorAll('.move-btn').forEach(btn => {
+                    btn.style.borderColor = '#e2e8f0';
+                    btn.style.backgroundColor = 'white';
+                    btn.disabled = false;
+                });
+                updateTurnDisplay();
+            }
+        }
+
+        // ============================================================
+        //  WEBCAM TRACKING REAL-TIME
+        // ============================================================
+
+        let detectedMove = null;
+        let detectedConfidence = 0;
+        let webcamStream = null;
+        let webcamIsRunning = false;
+        let webcamTrackId = `track_${Date.now()}`;
+        let webcamTimer = null;
+        let webcamDetectedMove = null;
+        let webcamDetectedConfidence = 0;
+        let webcamFrameCount = 0;
+        let webcamLastFpsUpdate = 0;
+
+        const webcamVideo = document.getElementById('webcamVideo');
+        const webcamCanvas = document.getElementById('webcamCanvas');
+        const webcamCtx = webcamCanvas.getContext('2d');
+        const webcamStatus = document.getElementById('webcamStatus');
+        const webcamStatusText = document.getElementById('webcamStatusText');
+        const webcamStartBtn = document.getElementById('webcamStartBtn');
+        const webcamStopBtn = document.getElementById('webcamStopBtn');
+        const webcamCaptureBtn = document.getElementById('webcamCaptureBtn');
+        const webcamPreview = document.getElementById('webcamPreview');
+        const webcamPreviewImg = document.getElementById('webcamPreviewImg');
+        const webcamGestureResult = document.getElementById('webcamGestureResult');
+        const webcamGestureEmoji = document.getElementById('gestureEmoji');
+        const webcamGestureName = document.getElementById('gestureName');
+        const webcamGestureConfidenceText = document.getElementById('gestureConfidenceText');
+        const webcamGestureConfidenceBar = document.getElementById('gestureConfidenceBar');
+        const webcamUseGestureBtn = document.getElementById('webcamUseGestureBtn');
+        const webcamFps = document.getElementById('webcamFps');
+        const webcamTrackIdEl = document.getElementById('webcamTrackId');
+
+        // ============================================================
+        //  UPLOAD IMAGE
+        // ============================================================
+        document.getElementById('imageUpload').addEventListener('change', function (e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (event) {
+                const imgData = event.target.result;
+                document.getElementById('previewImg').src = imgData;
+                document.getElementById('imagePreview').classList.remove('hidden');
+                detectGestureWithBBox(imgData);
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // ============================================================
+        //  TURN DISPLAY
+        // ============================================================
+        function updateTurnDisplay() {
+            const roundIndicator = document.getElementById('roundIndicator');
+            if (!roundIndicator) return;
+
+            console.log('🔄 UPDATE TURN DISPLAY');
+            console.log('  currentTurn:', currentTurn);
+            console.log('  currentPlayer?.id:', currentPlayer?.id);
+
+            if (!gameSession) {
+                roundIndicator.innerHTML = `
+                    <span class="flex items-center justify-center gap-1.5 text-brand-ink-soft">
+                        ⏳ Menunggu game dimulai...
+                    </span>
+                `;
+                document.querySelectorAll('.move-btn').forEach(btn => {
+                    btn.disabled = true;
+                    btn.style.opacity = '0.5';
+                });
+                return;
+            }
+
+            if (!currentTurn) {
+                if (gameSession.current_turn) {
+                    currentTurn = gameSession.current_turn;
+                } else if (currentRoom?.players?.length > 0) {
+                    currentTurn = currentRoom.players[0].id;
+                }
+            }
+
+            const isMyTurn = currentTurn === currentPlayer?.id;
+
+            if (isMyTurn) {
+                roundIndicator.innerHTML = `
+                    <span class="flex items-center justify-center gap-1.5 text-brand-success font-bold">
+                        <svg class="w-4 h-4 animate-spin-slow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                        🎯 GILIRAN ANDA! Pilih gerakan di bawah!
+                    </span>
+                `;
+                document.querySelectorAll('.move-btn').forEach(btn => {
+                    btn.disabled = false;
+                    btn.style.opacity = '1';
+                    btn.style.cursor = 'pointer';
+                });
+            } else {
+                roundIndicator.innerHTML = `
+                    <span class="flex items-center justify-center gap-1.5 text-brand-ink-soft">
+                        <svg class="w-4 h-4 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        ⏳ Menunggu giliran lawan...
+                    </span>
+                `;
+                document.querySelectorAll('.move-btn').forEach(btn => {
+                    btn.disabled = true;
+                    btn.style.opacity = '0.5';
+                    btn.style.cursor = 'not-allowed';
+                });
+            }
+        }
+
+        // ============================================================
+        //  WEBCAM TRACKING FUNCTIONS
+        // ============================================================
+
+        async function captureWebcam() {
+            if (!gameSession || !currentTurn) {
+                showToast('⚠️ Mulai game terlebih dahulu!', 'warning');
+                return;
+            }
+
+            if (currentTurn !== currentPlayer?.id) {
+                showToast('⏳ Bukan giliran Anda!', 'error');
+                return;
+            }
+
+            webcamDetectedMove = null;
+            webcamDetectedConfidence = 0;
+            if (webcamUseGestureBtn) webcamUseGestureBtn.classList.add('hidden');
+            if (webcamGestureResult) webcamGestureResult.classList.remove('active');
+
+            const modal = document.getElementById('webcamModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.style.display = 'flex';
+                modal.scrollTop = 0;
+            }
+
+            webcamTrackId = `track_${Date.now()}`;
+            if (webcamTrackIdEl) {
+                webcamTrackIdEl.textContent = `Track ID: ${webcamTrackId.slice(0, 8)}...`;
+            }
+
+            setTimeout(startWebcam, 300);
+        }
+
+        function closeWebcam() {
+            webcamIsRunning = false;
+
+            if (webcamTimer) {
+                clearInterval(webcamTimer);
+                webcamTimer = null;
+            }
+
+            if (webcamStream) {
+                webcamStream.getTracks().forEach(track => track.stop());
+                webcamStream = null;
+            }
+
+            if (webcamVideo) {
+                webcamVideo.srcObject = null;
+                webcamVideo.pause();
+            }
+
+            if (webcamCtx) {
+                webcamCtx.clearRect(0, 0, webcamCanvas.width, webcamCanvas.height);
+            }
+
+            const modal = document.getElementById('webcamModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.style.display = 'none';
+            }
+
+            if (webcamStartBtn) {
+                webcamStartBtn.disabled = false;
+                webcamStartBtn.innerHTML = `
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                    </svg>
+                    Start
+                `;
+            }
+            if (webcamStopBtn) webcamStopBtn.disabled = true;
+            if (webcamCaptureBtn) webcamCaptureBtn.disabled = true;
+            if (webcamFps) webcamFps.style.display = 'none';
+
+            setWebcamStatus('Offline', false);
+            if (webcamPreview) webcamPreview.classList.remove('active');
+            if (webcamGestureResult) webcamGestureResult.classList.remove('active');
+
+            showToast('⏹️ Webcam ditutup', 'info');
+        }
+
+        function setWebcamStatus(text, isActive) {
+            if (!webcamStatus || !webcamStatusText) return;
+            webcamStatus.className = `webcam-status ${isActive ? 'active' : 'inactive'}`;
+            webcamStatusText.textContent = text;
+        }
+
+        async function startWebcam() {
+            try {
+                setWebcamStatus('Starting...', false);
+                if (webcamStartBtn) {
+                    webcamStartBtn.disabled = true;
+                    webcamStartBtn.innerHTML = '<div class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>';
+                }
+
+                const constraints = {
+                    video: {
+                        facingMode: 'user',
+                        width: { ideal: 640 },
+                        height: { ideal: 480 }
+                    },
+                    audio: false
+                };
+
+                webcamStream = await navigator.mediaDevices.getUserMedia(constraints);
+                webcamVideo.srcObject = webcamStream;
+                await webcamVideo.play();
+
+                webcamCanvas.width = webcamVideo.videoWidth;
+                webcamCanvas.height = webcamVideo.videoHeight;
+
+                webcamIsRunning = true;
+                setWebcamStatus('Tracking...', true);
+
+                if (webcamStartBtn) {
+                    webcamStartBtn.innerHTML = '✅ Running';
+                    webcamStartBtn.disabled = true;
+                }
+                if (webcamStopBtn) webcamStopBtn.disabled = false;
+                if (webcamCaptureBtn) webcamCaptureBtn.disabled = false;
+                if (webcamFps) webcamFps.style.display = 'block';
+                if (webcamGestureResult) webcamGestureResult.classList.add('active');
+
+                showToast('📷 Webcam aktif! Lakukan gestur tangan.', 'success');
+
+                webcamFrameCount = 0;
+                webcamLastFpsUpdate = performance.now();
+                startTrackingLoop();
+
+            } catch (err) {
+                console.error('❌ Webcam error:', err);
+                let errorMsg = 'Gagal akses webcam';
+                if (err.name === 'NotAllowedError') {
+                    errorMsg = 'Akses kamera ditolak. Izinkan di browser.';
+                } else if (err.name === 'NotFoundError') {
+                    errorMsg = 'Tidak ada kamera terdeteksi.';
+                }
+                setWebcamStatus('❌ ' + errorMsg, false);
+                showToast('❌ ' + errorMsg, 'error');
+                if (webcamStartBtn) {
+                    webcamStartBtn.disabled = false;
+                    webcamStartBtn.innerHTML = '🔄 Retry';
+                }
+            }
+        }
+
+        function stopWebcam() {
+            webcamIsRunning = false;
+            if (webcamTimer) {
+                clearInterval(webcamTimer);
+                webcamTimer = null;
+            }
+            if (webcamStream) {
+                webcamStream.getTracks().forEach(track => track.stop());
+                webcamStream = null;
+            }
+            webcamVideo.srcObject = null;
+            webcamVideo.pause();
+            webcamCtx.clearRect(0, 0, webcamCanvas.width, webcamCanvas.height);
+            if (webcamFps) webcamFps.style.display = 'none';
+            setWebcamStatus('Stopped', false);
+            if (webcamStartBtn) {
+                webcamStartBtn.disabled = false;
+                webcamStartBtn.innerHTML = '▶️ Start';
+            }
+            if (webcamStopBtn) webcamStopBtn.disabled = true;
+            if (webcamCaptureBtn) webcamCaptureBtn.disabled = true;
+            if (webcamGestureResult) webcamGestureResult.classList.remove('active');
+            showToast('⏹️ Webcam dihentikan', 'info');
+        }
+
+        function startTrackingLoop() {
+            if (!webcamIsRunning) return;
+
+            webcamTimer = setInterval(async () => {
+                if (!webcamIsRunning || !webcamVideo.videoWidth) return;
+
+                try {
+                    // ✅ OPTIMASI: Resize ke ukuran lebih kecil
+                    const targetWidth = 320;
+                    const targetHeight = 240;
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = targetWidth;
+                    canvas.height = targetHeight;
+                    const ctx = canvas.getContext('2d');
+                    // ✅ Gambar di-resize ke target size
+                    ctx.drawImage(webcamVideo, 0, 0, targetWidth, targetHeight);
+
+                    // ✅ Kompresi lebih tinggi (kualitas 70%)
+                    const imageData = canvas.toDataURL('image/jpeg', 0.7);
+
+                    const response = await fetch('/api/track-hand', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            image: imageData,
+                            trackId: webcamTrackId
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (response.ok && data.detection) {
+                        const gesture = data.detection.prediction;
+                        const confidence = data.detection.confidence || 0;
+                        const detected = data.detection.detected || false;
+
+                        const emojis = {
+                            'batu': '👊',
+                            'gunting': '✌️',
+                            'kertas': '✋'
+                        };
+
+                        if (gesture && detected && confidence > 0.3) {
+                            webcamDetectedMove = gesture;
+                            webcamDetectedConfidence = confidence;
+
+                            if (webcamGestureEmoji) webcamGestureEmoji.textContent = emojis[gesture] || '🤖';
+                            if (webcamGestureName) webcamGestureName.textContent = gesture.toUpperCase();
+                            if (webcamGestureConfidenceText) {
+                                webcamGestureConfidenceText.textContent = `${(confidence * 100).toFixed(1)}%`;
+                            }
+                            if (webcamGestureConfidenceBar) {
+                                webcamGestureConfidenceBar.style.width = `${confidence * 100}%`;
+                            }
+
+                            if (confidence > 0.7) {
+                                if (webcamUseGestureBtn) webcamUseGestureBtn.classList.remove('hidden');
+                                if (webcamGestureConfidenceBar) webcamGestureConfidenceBar.style.background = '#2ecc71';
+                            } else {
+                                if (webcamUseGestureBtn) webcamUseGestureBtn.classList.add('hidden');
+                                if (webcamGestureConfidenceBar) webcamGestureConfidenceBar.style.background = '#f39c12';
+                            }
+
+                            if (confidence > 0.85) {
+                                setTimeout(() => {
+                                    if (webcamUseGestureBtn && !webcamUseGestureBtn.classList.contains('hidden')) {
+                                        webcamUseGestureBtn.click();
+                                    }
+                                }, 500);
+                            }
+                        } else {
+                            if (webcamGestureEmoji) webcamGestureEmoji.textContent = '🤖';
+                            if (webcamGestureName) webcamGestureName.textContent = 'Menunggu tangan...';
+                            if (webcamGestureConfidenceText) webcamGestureConfidenceText.textContent = '0%';
+                            if (webcamGestureConfidenceBar) webcamGestureConfidenceBar.style.width = '0%';
+                            if (webcamUseGestureBtn) webcamUseGestureBtn.classList.add('hidden');
+                        }
+
+                        if (data.imageWithBBox) {
+                            const img = new Image();
+                            img.onload = function () {
+                                webcamCtx.clearRect(0, 0, webcamCanvas.width, webcamCanvas.height);
+                                webcamCtx.drawImage(img, 0, 0, webcamCanvas.width, webcamCanvas.height);
+                            };
+                            img.src = `data:image/jpeg;base64,${data.imageWithBBox}`;
+                        }
+                    }
+
+                    webcamFrameCount++;
+                    const now = performance.now();
+                    if (now - webcamLastFpsUpdate > 1000) {
+                        if (webcamFps) webcamFps.textContent = `${webcamFrameCount} FPS`;
+                        webcamFrameCount = 0;
+                        webcamLastFpsUpdate = now;
+                    }
+
+                } catch (err) {
+                    console.error('❌ Tracking error:', err);
+                }
+            }, 50); // ✅ Ubah dari 100 ke 50 (20 FPS)
+        }
+
+        function webcamCapturePhoto() {
+            if (!webcamIsRunning) {
+                showToast('⚠️ Webcam belum aktif', 'warning');
+                return;
+            }
+
+            const canvas = document.createElement('canvas');
+            canvas.width = webcamCanvas.width;
+            canvas.height = webcamCanvas.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(webcamCanvas, 0, 0);
+            if (webcamPreviewImg) webcamPreviewImg.src = canvas.toDataURL('image/png');
+            if (webcamPreview) webcamPreview.classList.add('active');
+
+            showToast('📸 Foto diambil!', 'success');
+
+            if (webcamDetectedMove && webcamDetectedConfidence > 0.6) {
+                setTimeout(() => {
+                    if (webcamUseGestureBtn) webcamUseGestureBtn.click();
+                }, 500);
+            }
+        }
+
+        if (webcamUseGestureBtn) {
+            webcamUseGestureBtn.addEventListener('click', function () {
+                if (webcamDetectedMove && webcamDetectedConfidence > 0.6) {
+                    detectedMove = webcamDetectedMove;
+                    detectedConfidence = webcamDetectedConfidence * 100;
+
+                    document.getElementById('detectionResult').textContent =
+                        `Deteksi: ${webcamDetectedMove.toUpperCase()}`;
+                    document.getElementById('detectionConfidence').textContent =
+                        `Keyakinan: ${(webcamDetectedConfidence * 100).toFixed(1)}%`;
+                    document.getElementById('imagePreview').classList.remove('hidden');
+
+                    throwMove(webcamDetectedMove);
+
+                    if (webcamUseGestureBtn) webcamUseGestureBtn.classList.add('hidden');
+                    if (webcamPreview) webcamPreview.classList.remove('active');
+
+                    showToast(`✅ Menggunakan deteksi: ${webcamDetectedMove.toUpperCase()}`, 'success');
+                    setTimeout(closeWebcam, 500);
+                } else {
+                    showToast('⚠️ Deteksi kurang akurat. Coba lagi.', 'warning');
+                }
+            });
+        }
+
+        if (webcamStartBtn) webcamStartBtn.addEventListener('click', startWebcam);
+        if (webcamStopBtn) webcamStopBtn.addEventListener('click', stopWebcam);
+        if (webcamCaptureBtn) webcamCaptureBtn.addEventListener('click', webcamCapturePhoto);
+
+        // ============================================================
+        //  DETECT GESTURE WITH BBOX (Upload Image)
+        // ============================================================
+        async function detectGestureWithBBox(imageData) {
+            try {
+                console.log('🔍 Detecting gesture with BBox...');
+
+                document.getElementById('detectionResult').textContent = '🔄 Mendeteksi gestur...';
+                document.getElementById('detectionConfidence').textContent = '';
+                document.getElementById('confirmDetectionBtn').classList.add('hidden');
+
+                if (!gameSession || !gameSession.id) {
+                    throw new Error('Game session tidak valid. Silakan mulai game terlebih dahulu.');
+                }
+
+                if (!currentPlayer || !currentPlayer.id) {
+                    throw new Error('Player tidak valid.');
+                }
+
+                const response = await fetch('/api/games/move-with-bbox', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        gameSessionId: gameSession.id,
+                        playerId: currentPlayer.id,
+                        image: imageData
+                    })
+                });
+
+                const data = await response.json();
+                console.log('📥 Detection response:', data);
+
+                if (!response.ok) {
+                    throw new Error(data.error || `HTTP ${response.status}`);
+                }
+
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+
+                if (data.detection) {
+                    // ============================================================
+                    // ✅ TAMBAHKAN MAPPING GESTURE DI SINI
+                    // ============================================================
+                    const moveNames = {
+                        'batu': '👊 Batu',
+                        'gunting': '✌️ Gunting',
+                        'kertas': '✋ Kertas',
+                        'rock': '👊 Batu',
+                        'scissors': '✌️ Gunting',
+                        'paper': '✋ Kertas'
+                    };
+
+                    // ✅ Mapping untuk konversi ke bahasa Inggris (untuk game)
+                    const gestureMap = {
+                        'batu': 'rock',
+                        'gunting': 'scissors',
+                        'kertas': 'paper',
+                        'rock': 'rock',
+                        'scissors': 'scissors',
+                        'paper': 'paper'
+                    };
+
+                    const move = data.detection.prediction;
+                    const confidence = data.detection.confidence || 0;
+
+                    if (!move) {
+                        throw new Error('Tidak ada gestur yang terdeteksi. Coba lagi dengan gambar yang lebih jelas.');
+                    }
+
+                    // ✅ Normalisasi ke bahasa Inggris untuk game
+                    const normalizedMove = gestureMap[move] || move;
+                    console.log('🔄 Normalized move:', move, '→', normalizedMove);
+
+                    // Tampilkan di UI dengan nama Indonesia
+                    document.getElementById('detectionResult').textContent =
+                        `Deteksi: ${moveNames[move] || move}`;
+                    document.getElementById('detectionConfidence').textContent =
+                        `Keyakinan: ${(confidence * 100).toFixed(1)}%`;
+
+                    if (data.imageWithBBox) {
+                        document.getElementById('previewImg').src = `data:image/jpeg;base64,${data.imageWithBBox}`;
+                    }
+
+                    // ✅ SIMPAN DALAM BAHASA INGGRIS (untuk game)
+                    detectedMove = normalizedMove;  // ← PAKAI normalizedMove
+                    detectedConfidence = confidence * 100;
+                    document.getElementById('confirmDetectionBtn').classList.remove('hidden');
+
+                    if (confidence > 0.7) {
+                        showToast(`✅ Deteksi berhasil! ${moveNames[move]} (${(confidence * 100).toFixed(1)}%)`, 'success');
+                        setTimeout(() => {
+                            document.getElementById('confirmDetectionBtn').click();
+                        }, 500);
+                    } else {
+                        showToast(`⚠️ Keyakinan rendah (${(confidence * 100).toFixed(1)}%). Periksa gambar Anda.`, 'warning');
+                    }
+                } else {
+                    throw new Error('Tidak ada hasil deteksi');
+                }
+
+            } catch (error) {
+                console.error('❌ Detection error:', error);
+                showToast('❌ Error: ' + error.message, 'error');
+
+                document.getElementById('detectionResult').textContent = '❌ Gagal mendeteksi';
+                document.getElementById('detectionConfidence').textContent = error.message;
+            }
+        }
+
+        // ============================================================
+        //  CONFIRM DETECTION BUTTON
+        // ============================================================
+        document.getElementById('confirmDetectionBtn').addEventListener('click', function () {
+            if (detectedMove && detectedConfidence > 60) {
+                throwMove(detectedMove);
+                document.getElementById('imagePreview').classList.add('hidden');
+                document.getElementById('confirmDetectionBtn').classList.add('hidden');
+                showToast(`✅ Menggunakan deteksi: ${detectedMove.toUpperCase()} (${detectedConfidence}%)`, 'success');
+            } else {
+                showToast(`⚠️ Deteksi kurang akurat (${detectedConfidence || 0}%). Coba ulangi.`, 'error');
+            }
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function (e) {
+            if (e.key === '1') document.querySelector('[data-move="rock"]')?.click();
+            if (e.key === '2') document.querySelector('[data-move="paper"]')?.click();
+            if (e.key === '3') document.querySelector('[data-move="scissors"]')?.click();
+        });
+
+        function leaveRoom() {
+            currentRoom = null;
+            currentPlayer = null;
+            gameSession = null;
+            isReady = false;
+            roundResult.classList.add('hidden');
+            predictionBox.classList.add('hidden');
+            renderRoom();
+            showToast('Keluar dari ruangan arena', 'info');
+        }
+
+        function copyRoomCode() {
+            if (!currentRoom) return;
+            navigator.clipboard.writeText(currentRoom.room_code).then(() => {
+                showToast('Kode ruangan berhasil disalin!', 'success');
+                copyRoomBtn.innerHTML = `
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    Disalin!
+                `;
+                setTimeout(() => {
+                    copyRoomBtn.innerHTML = `
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
+                        </svg>
+                        Salin
+                    `;
+                }, 1500);
+            });
+        }
+
+        // --- Event Listeners ---
+        createRoomBtn.addEventListener('click', createRoom);
+        joinRoomBtn.addEventListener('click', joinRoom);
+        toggleReadyBtn.addEventListener('click', toggleReady);
+        startDuelBtn.addEventListener('click', startGame);
+        leaveRoomBtn.addEventListener('click', leaveRoom);
+        copyRoomBtn.addEventListener('click', copyRoomCode);
+        refreshLeaderboard.addEventListener('click', fetchLeaderboard);
+
+        document.querySelectorAll('.move-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const move = btn.dataset.move;
+                throwMove(move);
+            });
+        });
+
+        roomCodeInput.addEventListener('input', () => {
+            roomCodeInput.value = roomCodeInput.value.toUpperCase();
+        });
+
+        roomCodeInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') joinRoom();
+        });
+        playerNameInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') createRoom();
+        });
+
+        window.debugGame = function () {
+            console.log('=== 🔍 GAME DEBUG ===');
+            console.log('currentTurn:', currentTurn);
+            console.log('myPlayerId:', myPlayerId);
+            console.log('currentPlayer:', currentPlayer);
+            console.log('currentPlayer?.id:', currentPlayer?.id);
+            console.log('gameSession:', gameSession);
+            console.log('gameSession?.id:', gameSession?.id);
+            console.log('gameSession?.game?.id:', gameSession?.game?.id);
+            console.log('currentRoom:', currentRoom);
+            console.log('isLoading:', isLoading);
+            console.log('isReady:', isReady);
+            console.log('====================');
+        };
+
+        // --- Initialization ---
+        async function init() {
+            try {
+                updateLoading('Menghubungkan ke Server...', 20);
+                await new Promise(resolve => setTimeout(resolve, 500));
+                const serverOk = await checkHealth();
+
+                if (!serverOk) {
+                    updateLoading('Server offline, mencoba koneksi ulang...', 30);
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                    await checkHealth();
+                }
+
+                updateLoading('Memuat Papan Peringkat...', 50);
+                await new Promise(resolve => setTimeout(resolve, 400));
+                await fetchLeaderboard();
+
+                updateLoading('Menyiapkan Arena...', 75);
+                await new Promise(resolve => setTimeout(resolve, 300));
+                renderRoom();
+
+                updateLoading('Arena Siap!', 100);
+                await new Promise(resolve => setTimeout(resolve, 500));
+
+                loadingScreen.classList.add('hidden');
+                app.style.display = 'block';
+
+                setInterval(async () => {
+                    await checkHealth();
+                    if (currentRoom) {
+                        await fetchRoom(currentRoom.room_code);
+                    }
+                }, 4000);
+
+            } catch (error) {
+                console.error('Init error:', error);
+                updateLoading('Gagal memuat aplikasi. Silakan refresh halaman.', 0);
+                loadingStatus.style.color = '#e63946';
+            }
+        }
+
+        init();
+    </script>
+</body>
+
+</html>

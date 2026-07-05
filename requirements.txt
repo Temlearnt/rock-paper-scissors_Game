@@ -1,0 +1,25 @@
+# ============ CORE ============
+python-dotenv==1.0.0
+supabase==2.0.2
+
+# ============ WEB FRAMEWORK ============
+Flask==2.3.2
+flask-cors==4.0.0
+flask-socketio==5.3.4
+python-socketio==5.9.0
+
+# ============ DATABASE ============
+psycopg2-binary==2.9.9
+
+# ============ UTILS ============
+requests==2.31.0
+
+# ============ PYTORCH & VISION ============
+torch==2.2.0
+torchvision==0.17.0
+numpy==1.26.4  # ← PAKAI INI (kompatibel dengan Python 3.12)
+pillow==10.0.0
+opencv-python==4.8.0.74
+
+# ============ YOLO / ULTRALYTICS ============
+ultralytics==8.0.200
